@@ -1,0 +1,195 @@
+#include "Core/Battle.hpp"
+#include "Core/Content.hpp"
+#include "Core/GameState.hpp"
+#include "Core/LevelLoader.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+
+namespace {
+
+int g_failures = 0;
+
+void check(bool condition, const std::string& name)
+{
+    if (condition)
+    {
+        std::cout << "ok   " << name << '\n';
+    }
+    else
+    {
+        std::cerr << "FAIL " << name << '\n';
+        ++g_failures;
+    }
+}
+
+const std::filesystem::path kAssets{MAGICTOWER_ASSETS_DIR};
+
+mt::MonsterDef makeMonster(int hp, int atk, int def)
+{
+    mt::MonsterDef monster;
+    monster.id   = "test";
+    monster.name = "test";
+    monster.hp   = hp;
+    monster.atk  = atk;
+    monster.def  = def;
+    monster.gold = 0;
+    return monster;
+}
+
+void testBattle()
+{
+    const mt::PlayerStatsView hero{1000, 10, 10};
+
+    // dealt 8, taken -2 -> 7 rounds, no damage.
+    const auto slime = mt::previewBattle(hero, makeMonster(50, 8, 2));
+    check(slime.verdict == mt::BattleVerdict::Win, "battle: slime is winnable");
+    check(slime.rounds == 7, "battle: ceiling rounds (50 / 8 -> 7)");
+    check(slime.loss == 0, "battle: no loss when taken <= 0");
+
+    // dealt 4, taken 12 -> 38 rounds -> 456 HP.
+    const auto skeleton = mt::previewBattle(hero, makeMonster(150, 22, 6));
+    check(skeleton.rounds == 38, "battle: skeleton rounds");
+    check(skeleton.loss == 456, "battle: skeleton loss");
+
+    // dealt 2, taken 16 -> 100 rounds -> 1600 HP, fatal.
+    const auto zombie = mt::previewBattle(hero, makeMonster(200, 26, 8));
+    check(zombie.verdict == mt::BattleVerdict::WouldDie, "battle: zombie is refused");
+
+    // atk 10 vs def 12 -> cannot pierce.
+    const auto guard = mt::previewBattle(hero, makeMonster(300, 35, 12));
+    check(guard.verdict == mt::BattleVerdict::CannotPierce, "battle: guard cannot be pierced");
+
+    mt::PlayerStatsView stats = hero;
+    check(!mt::resolveBattle(stats, makeMonster(300, 35, 12)), "battle: resolve refuses guard");
+    check(stats.hp == 1000, "battle: refused fight leaves HP untouched");
+}
+
+void testContentAndLoader()
+{
+    mt::Content content;
+    std::string error;
+    check(mt::Content::load(kAssets / "data", content, error), "content: json loads (" + error + ")");
+    check(content.monster("slime") != nullptr, "content: slime exists");
+    check(content.item("key_yellow") != nullptr, "content: key_yellow exists");
+
+    mt::Level     level;
+    mt::LevelInfo info;
+    check(mt::loadLevel(kAssets / "levels" / "01.txt", content, level, info, error),
+          "loader: 01.txt parses (" + error + ")");
+    check(info.floor == 1, "loader: @floor honoured");
+    check(level.spawn() == mt::Vec2i{5, 9}, "loader: spawn glyph located");
+    check(level.entityCount() == 3, "loader: three entities from the legend");
+    check(level.tileAt({9, 8}).terrain == mt::Terrain::DoorYellow, "loader: yellow door");
+    check(level.tileAt({9, 7}).terrain == mt::Terrain::StairsDown, "loader: down stairs");
+
+    // A glyph with no legend entry must be rejected, not silently skipped.
+    const auto badPath = std::filesystem::temp_directory_path() / "mt_bad_level.txt";
+    {
+        std::ofstream out(badPath, std::ios::binary);
+        out << "@floor 1\n";
+        for (int y = 0; y < mt::kGridHeight; ++y)
+            out << (y == 0 ? "###########" : (y == 1 ? "#@..x.....#" : "#.........#")) << '\n';
+    }
+    mt::Level     badLevel;
+    mt::LevelInfo badInfo;
+    error.clear();
+    check(!mt::loadLevel(badPath, content, badLevel, badInfo, error), "loader: unknown glyph rejected");
+    check(!error.empty(), "loader: error message present");
+}
+
+void testGameState()
+{
+    mt::GameState state;
+    std::string   error;
+    check(state.init(kAssets, error), "state: init (" + error + ")");
+    check(state.floor() == 1, "state: starts on floor 1");
+    check(state.player().position == mt::Vec2i{5, 9}, "state: spawn at (5, 9)");
+
+    // Pick up the yellow key at (1, 9): LLLL from the spawn.
+    const int keysBefore = state.player().keys.yellow;
+    for (int i = 0; i < 4; ++i)
+        state.move({-1, 0});
+    check(state.player().position == mt::Vec2i{1, 9}, "state: walked to the key");
+    check(state.player().keys.yellow == keysBefore + 1, "state: key picked up");
+    check(state.level().entityAt({1, 9}) == nullptr, "state: key removed from the map");
+
+    // Fight the slime at (3, 1): free win, HP untouched.
+    const int hpBefore = state.player().hp;
+    state.player().position = {3, 2};
+    const auto report = state.move({0, -1});
+    check(report.moved, "state: slime defeated and passed");
+    check(state.player().hp == hpBefore, "state: slime costs no HP");
+    check(state.player().gold == 5, "state: slime gold credited");
+
+    // Walking into a wall changes nothing.
+    const mt::Vec2i before = state.player().position;
+    state.move({0, -1});
+    check(state.player().position == before, "state: wall blocks movement");
+}
+
+void testDoorAndStairs()
+{
+    mt::GameState state;
+    std::string   error;
+    check(state.init(kAssets, error), "stairs: init");
+
+    // (9, 9) -> door at (9, 8) -> stairs at (9, 7).
+    for (int i = 0; i < 4; ++i)
+        state.move({1, 0});
+    check(state.player().position == mt::Vec2i{9, 9}, "stairs: walked to the door column");
+
+    state.player().keys.yellow = 0;
+    const auto blocked = state.move({0, -1});
+    check(!blocked.moved, "stairs: door refuses without a key");
+    check(state.level().tileAt({9, 8}).terrain == mt::Terrain::DoorYellow, "stairs: door still closed");
+
+    state.player().keys.yellow = 1;
+    state.move({0, -1});
+    check(state.level().tileAt({9, 8}).terrain == mt::Terrain::Floor, "stairs: door opened");
+    check(state.player().keys.yellow == 0, "stairs: key consumed");
+
+    state.move({0, -1});  // step onto the former door tile
+    const auto down = state.move({0, -1});
+    check(down.floorChanged, "stairs: descended");
+    check(state.floor() == 2, "stairs: now on floor 2");
+    check(state.player().position == mt::Vec2i{5, 9}, "stairs: placed on floor 2 spawn");
+}
+
+void testUnbeatableMonster()
+{
+    mt::GameState state;
+    std::string   error;
+    check(state.init(kAssets, error), "guard: init");
+    check(state.loadFloor(3, error), "guard: floor 3 loads");
+
+    // The guard sits at (8, 3); approach it from (7, 3).
+    state.player().position = {7, 3};
+    const auto report = state.move({1, 0});
+    check(!report.moved, "guard: movement refused");
+    check(report.message.find("无法破防") != std::string::npos, "guard: message explains why");
+    check(state.level().entityAt({8, 3}) != nullptr, "guard: monster stays on the map");
+    check(state.player().hp == 1000, "guard: no HP lost for a refused fight");
+}
+
+}  // namespace
+
+int main()
+{
+    testBattle();
+    testContentAndLoader();
+    testGameState();
+    testDoorAndStairs();
+    testUnbeatableMonster();
+
+    if (g_failures == 0)
+    {
+        std::cout << "\nAll Core checks passed\n";
+        return 0;
+    }
+
+    std::cerr << "\n" << g_failures << " check(s) failed\n";
+    return 1;
+}

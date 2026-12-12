@@ -1,12 +1,13 @@
 #pragma once
 
-#include "Level.hpp"
+#include "Battle.hpp"
+#include "Content.hpp"
 #include "Types.hpp"
 
 namespace mt {
 
-// The hero. M0 carries attributes but only movement/keys are consumed yet;
-// battle and pickup land in M1 (see magictower-rules).
+// The hero. Movement itself is driven by GameState (it owns the level and the
+// interaction dispatch); Player only carries state and applies gains.
 struct Player
 {
     int  hp{1000};
@@ -17,12 +18,14 @@ struct Player
 
     Vec2i position{};
 
-    // Returns false when the move must be refused (out of bounds or wall).
-    // Interaction dispatch (pickup / door / battle / talk / stairs / lever)
-    // replaces the body of this function in M1 -- callers keep the same shape.
-    bool tryMove(const Level& level, Vec2i delta);
+    [[nodiscard]] PlayerStatsView stats() const { return {hp, atk, def}; }
+    void                        applyStats(const PlayerStatsView& stats) { hp = stats.hp; atk = stats.atk; def = stats.def; }
 
-    void placeAt(Vec2i spawn) { position = spawn; }
+    // Consumables, gems and equipment all share this path: classic Magic Tower
+    // applies effects immediately on pickup, with no inventory screen.
+    void applyItem(const ItemDef& item);
+
+    [[nodiscard]] bool isAlive() const { return hp > 0; }
 };
 
 }  // namespace mt

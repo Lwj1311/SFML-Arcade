@@ -63,7 +63,9 @@ bool Level::isWalkable(Vec2i position) const
 {
     if (!inBounds(position))
         return false;
-    return tileAt(position).terrain != Terrain::Wall;
+    const Terrain terrain = tileAt(position).terrain;
+    return terrain != Terrain::Wall && terrain != Terrain::DoorYellow &&
+           terrain != Terrain::DoorBlue && terrain != Terrain::DoorRed;
 }
 
 const Tile& Level::tileAt(Vec2i position) const
@@ -81,6 +83,47 @@ Tile& Level::tileAt(Vec2i position)
     const int x = position.x < 0 ? 0 : (position.x >= kGridWidth ? kGridWidth - 1 : position.x);
     const int y = position.y < 0 ? 0 : (position.y >= kGridHeight ? kGridHeight - 1 : position.y);
     return tiles_[static_cast<std::size_t>(y * kGridWidth + x)];
+}
+
+std::uint32_t Level::addEntity(Entity entity)
+{
+    entities_.push_back(std::move(entity));
+    return static_cast<std::uint32_t>(entities_.size());
+}
+
+const Entity* Level::entity(std::uint32_t id) const
+{
+    if (id == 0 || id > entities_.size())
+        return nullptr;
+    return &entities_[id - 1];
+}
+
+const Entity* Level::entityAt(Vec2i position) const
+{
+    if (!inBounds(position))
+        return nullptr;
+    return entity(tileAt(position).entity);
+}
+
+void Level::removeEntityAt(Vec2i position)
+{
+    if (!inBounds(position))
+        return;
+    tileAt(position).entity = 0;
+}
+
+void Level::removeEntityById(std::uint32_t id)
+{
+    if (id == 0)
+        return;
+    for (auto& tile : tiles_)
+    {
+        if (tile.entity == id)
+        {
+            tile.entity = 0;
+            return;
+        }
+    }
 }
 
 }  // namespace mt

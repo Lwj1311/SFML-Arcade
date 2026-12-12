@@ -1,5 +1,4 @@
-#include "Core/Level.hpp"
-#include "Core/Player.hpp"
+#include "Core/GameState.hpp"
 #include "View/HudRenderer.hpp"
 #include "View/Layout.hpp"
 #include "View/TileRenderer.hpp"
@@ -18,11 +17,11 @@ namespace {
 
 struct Options
 {
-    bool                  headless = false;
+    bool                                 headless = false;
     std::optional<std::filesystem::path> screenshot;
-    std::string           walk;      // e.g. "RRDDLL" -- applied before the first frame
-    int                   frames = 0;  // >0: quit after N rendered frames
-    bool                  dump = false;  // print the terrain grid, then exit
+    std::string                          walk;    // e.g. "RRDDLL", applied before the first frame
+    int                                  frames = 0;  // >0: quit after N rendered frames
+    bool                                 dump = false;  // print the floor grid, then exit
 };
 
 std::filesystem::path executableDirectory(int argc, char** argv)
@@ -63,9 +62,25 @@ Options parseOptions(int argc, char** argv)
     return options;
 }
 
-// One keypress == one turn. Interaction dispatch (doors, items, battles)
-// replaces the body of Player::tryMove in M1; the call site stays identical.
-void applyWalkTimeline(mt::Player& player, const mt::Level& level, std::string_view walk)
+// Assets live next to the executable (copied by POST_BUILD); the fallback
+// keeps a raw build-tree run working when the copy has not happened yet.
+std::filesystem::path resolveAssetsDirectory(const std::filesystem::path& exeDir)
+{
+    const std::filesystem::path candidates[] = {
+        exeDir / "assets",
+        exeDir / ".." / ".." / ".." / "assets",
+    };
+    for (const auto& candidate : candidates)
+    {
+        std::error_code error;
+        if (std::filesystem::exists(candidate / "data", error))
+            return candidate;
+    }
+    return exeDir / "assets";
+}
+
+// One keypress == one turn. Every rule lives in Core; this only translates keys.
+void applyWalk(mt::GameState& state, std::string_view walk)
 {
     for (const char step : walk)
     {
@@ -91,35 +106,81 @@ void applyWalkTimeline(mt::Player& player, const mt::Level& level, std::string_v
             default:
                 continue;
         }
-        player.tryMove(level, delta);
+        state.move(delta);
     }
 }
 
-std::filesystem::path findFont(const std::filesystem::path& exeDir)
+void printBoard(const mt::GameState& state)
 {
-    const std::filesystem::path candidates[] = {
-        exeDir / "assets" / "fonts" / "ZCOOLQingKeHuangYou-Regular.ttf",
-        exeDir / ".." / ".." / ".." / "assets" / "fonts" / "ZCOOLQingKeHuangYou-Regular.ttf",
-    };
-    for (const auto& candidate : candidates)
+    const mt::Level& level = state.level();
+    const mt::Player& hero = state.player();
+    std::cout << "floor " << state.floor() << "  hp " << hero.hp << "  atk " << hero.atk
+              << "  def " << hero.def << "  gold " << hero.gold << '\n';
+
+    for (int y = 0; y < mt::kGridHeight; ++y)
     {
-        std::error_code error;
-        if (std::filesystem::exists(candidate, error))
-            return candidate;
+        std::string row;
+        for (int x = 0; x < mt::kGridWidth; ++x)
+        {
+            const mt::Tile& tile = level.tileAt({x, y});
+            char            glyph = '.';
+            switch (tile.terrain)
+            {
+                case mt::Terrain::Wall:
+                    glyph = '#';
+                    break;
+                case mt::Terrain::StairsUp:
+                    glyph = 'S';
+                    break;
+                case mt::Terrain::StairsDown:
+                    glyph = 'D';
+                    break;
+                case mt::Terrain::DoorYellow:
+                    glyph = 'Y';
+                    break;
+                case mt::Terrain::DoorBlue:
+                    glyph = 'B';
+                    break;
+                case mt::Terrain::DoorRed:
+                    glyph = 'R';
+                    break;
+                default:
+                    glyph = '.';
+                    break;
+            }
+
+            if (const mt::Entity* entity = level.entity(tile.entity))
+            {
+                switch (entity->kind)
+                {
+                    case mt::EntityKind::Monster:
+                        glyph = 'M';
+                        break;
+                    case mt::EntityKind::Item:
+                        glyph = 'i';
+                        break;
+                    case mt::EntityKind::Npc:
+                        glyph = 'N';
+                        break;
+                }
+            }
+
+            if (hero.position == mt::Vec2i{x, y})
+                glyph = '@';
+            row += glyph;
+        }
+        std::cout << row << '\n';
     }
-    return {};
 }
 
-void render(sf::RenderTarget&     target,
-            const mt::Level&      level,
-            const mt::Player&     player,
+void render(sf::RenderTarget&       target,
+            const mt::GameState&    state,
             const mt::TileRenderer& tiles,
-            const mt::HudRenderer&  hud,
-            int                   floor)
+            const mt::HudRenderer&  hud)
 {
     target.clear(mt::layout::palette::kBackground);
-    tiles.draw(target, level, player);
-    hud.draw(target, player, floor);
+    tiles.draw(target, state.level(), state.player());
+    hud.draw(target, state.player(), state.floor(), state.message());
 }
 
 // Aspect-fit the fixed logical resolution into whatever the window became.
@@ -132,9 +193,10 @@ sf::View letterboxView(sf::Vector2u windowSize)
     if (windowSize.x == 0 || windowSize.y == 0)
         return view;
 
-    const float windowAspect  = static_cast<float>(windowSize.x) / static_cast<float>(windowSize.y);
-    const float logicalAspect = static_cast<float>(mt::layout::kWindowWidth) /
-                                static_cast<float>(mt::layout::kWindowHeight);
+    const float windowAspect =
+        static_cast<float>(windowSize.x) / static_cast<float>(windowSize.y);
+    const float logicalAspect =
+        static_cast<float>(mt::layout::kWindowWidth) / static_cast<float>(mt::layout::kWindowHeight);
 
     if (windowAspect > logicalAspect)
     {
@@ -150,11 +212,9 @@ sf::View letterboxView(sf::Vector2u windowSize)
 }
 
 bool saveScreenshot(const std::filesystem::path& path,
-                    const mt::Level&             level,
-                    const mt::Player&            player,
+                    const mt::GameState&         state,
                     const mt::TileRenderer&      tiles,
-                    const mt::HudRenderer&       hud,
-                    int                          floor)
+                    const mt::HudRenderer&       hud)
 {
     sf::RenderTexture offscreen;
     if (!offscreen.resize({mt::layout::kWindowWidth, mt::layout::kWindowHeight}))
@@ -163,7 +223,7 @@ bool saveScreenshot(const std::filesystem::path& path,
         return false;
     }
 
-    render(offscreen, level, player, tiles, hud, floor);
+    render(offscreen, state, tiles, hud);
     offscreen.display();
 
     const sf::Image image = offscreen.getTexture().copyToImage();
@@ -172,7 +232,6 @@ bool saveScreenshot(const std::filesystem::path& path,
         std::cerr << "Failed to save screenshot to " << path.string() << '\n';
         return false;
     }
-    std::cout << "Screenshot written to " << path.string() << '\n';
     return true;
 }
 
@@ -180,64 +239,49 @@ bool saveScreenshot(const std::filesystem::path& path,
 
 int main(int argc, char** argv)
 {
-    const Options options   = parseOptions(argc, argv);
-    const auto    exeDir    = executableDirectory(argc, argv);
+    const Options options = parseOptions(argc, argv);
+    const auto    exeDir  = executableDirectory(argc, argv);
+    const auto    assets  = resolveAssetsDirectory(exeDir);
 
-    mt::Level  level  = mt::Level::demo();
-    mt::Player player;
-    player.placeAt(level.spawn());
+    mt::GameState state;
+    std::string   error;
+    if (!state.init(assets, error))
+    {
+        std::cerr << "初始化失败: " << error << '\n';
+        return 1;
+    }
 
     mt::TileRenderer tiles;
     mt::HudRenderer  hud;
-    const auto fontPath = findFont(exeDir);
-    if (!fontPath.empty())
-    {
-        if (!hud.loadFont(fontPath))
-            std::cerr << "Font present but failed to load: " << fontPath.string() << '\n';
-    }
-    else
-    {
-        std::cerr << "Font not found next to the executable; text will be skipped\n";
-    }
-
-    constexpr int kFloor = 1;
+    const auto       fontPath = assets / "fonts" / "ZCOOLQingKeHuangYou-Regular.ttf";
+    if (!hud.loadFont(fontPath))
+        std::cerr << "Font failed to load: " << fontPath.string() << '\n';
 
     if (!options.walk.empty())
-        applyWalkTimeline(player, level, options.walk);
+        applyWalk(state, options.walk);
 
     if (options.dump)
     {
-        for (int y = 0; y < mt::kGridHeight; ++y)
-        {
-            std::string row;
-            for (int x = 0; x < mt::kGridWidth; ++x)
-            {
-                if (player.position == mt::Vec2i{x, y})
-                    row += '@';
-                else
-                    row += level.tileAt({x, y}).terrain == mt::Terrain::Wall ? '#' : '.';
-            }
-            std::cout << row << '\n';
-        }
-        std::cout << "hero (" << player.position.x << ", " << player.position.y << ")\n";
+        printBoard(state);
         return 0;
     }
 
     if (options.headless)
     {
-        // Note: rendering through a RenderTexture makes the process lose its
-        // stdio handles on Windows, so save first and report afterwards.
-        const bool saved = !options.screenshot ||
-                           saveScreenshot(*options.screenshot, level, player, tiles, hud, kFloor);
-        std::cout << "Headless run: hero at (" << player.position.x << ", " << player.position.y
-                  << ")\n";
-        return saved ? 0 : 1;
+        // Rendering through a context detaches stdio on Windows, so report
+        // before drawing (see magictower-architecture).
+        std::cout << "Headless run: floor " << state.floor() << ", hero at ("
+                  << state.player().position.x << ", " << state.player().position.y
+                  << "), hp " << state.player().hp << ", msg: " << state.message() << '\n';
+        if (!options.screenshot)
+            return 0;
+        return saveScreenshot(*options.screenshot, state, tiles, hud) ? 0 : 1;
     }
 
     constexpr std::string_view kTitle = "魔塔 50 层";
     sf::RenderWindow window(sf::VideoMode({mt::layout::kWindowWidth, mt::layout::kWindowHeight}),
-                            sf::String::fromUtf8(kTitle.begin(), kTitle.end()),
-                            sf::Style::Default);
+                           sf::String::fromUtf8(kTitle.begin(), kTitle.end()),
+                           sf::Style::Default);
     window.setFramerateLimit(60);
     window.setView(letterboxView(window.getSize()));
 
@@ -259,6 +303,7 @@ int main(int argc, char** argv)
             {
                 using Key = sf::Keyboard::Key;
                 mt::Vec2i delta{};
+                bool      handled = true;
                 switch (key->code)
                 {
                     case Key::Left:
@@ -278,29 +323,26 @@ int main(int argc, char** argv)
                         delta = {0, 1};
                         break;
                     case Key::R:
-                        player.placeAt(level.spawn());
+                        state.resetToSpawn();
                         break;
                     case Key::Escape:
                         window.close();
                         break;
                     default:
+                        handled = false;
                         break;
                 }
-                if (delta != mt::Vec2i{})
-                    player.tryMove(level, delta);
+                if (handled && delta != mt::Vec2i{})
+                    state.move(delta);
             }
         }
 
-        render(window, level, player, tiles, hud, kFloor);
+        render(window, state, tiles, hud);
         window.display();
 
         ++renderedFrames;
         if (options.frames > 0 && renderedFrames >= options.frames)
-        {
-            std::cout << "Rendered " << renderedFrames << " frame(s), hero at ("
-                      << player.position.x << ", " << player.position.y << ")\n";
             window.close();
-        }
     }
 
     return 0;

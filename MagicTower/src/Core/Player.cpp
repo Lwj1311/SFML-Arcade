@@ -2,14 +2,32 @@
 
 namespace mt {
 
-bool Player::tryMove(const Level& level, Vec2i delta)
+void Player::applyItem(const ItemDef& item)
 {
-    const Vec2i target{position.x + delta.x, position.y + delta.y};
-    if (!level.isWalkable(target))
-        return false;
-
-    position = target;
-    return true;
+    switch (item.effect)
+    {
+        case ItemEffect::Hp:
+            hp += item.value;  // classic behaviour: potions may exceed the start value
+            break;
+        case ItemEffect::Atk:
+            atk += item.value;
+            break;
+        case ItemEffect::Def:
+            def += item.value;
+            break;
+        case ItemEffect::Gold:
+            gold += item.value;
+            break;
+        case ItemEffect::KeyYellow:
+            keys.yellow += item.value;
+            break;
+        case ItemEffect::KeyBlue:
+            keys.blue += item.value;
+            break;
+        case ItemEffect::KeyRed:
+            keys.red += item.value;
+            break;
+    }
 }
 
 }  // namespace mt

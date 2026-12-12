@@ -34,14 +34,17 @@ bool HudRenderer::loadFont(const std::filesystem::path& fontPath)
     return hasFont_;
 }
 
-void HudRenderer::draw(sf::RenderTarget& target, const Player& player, int floor) const
+void HudRenderer::draw(sf::RenderTarget& target,
+                       const Player&     player,
+                       int               floor,
+                       std::string_view  message) const
 {
     // Title.
     if (hasFont_)
     {
         drawLabel(target, font_, "魔塔 50 层", 30, {layout::kMapOriginX, layout::kTitleY - 26.f},
                   layout::palette::kAccent);
-        drawLabel(target, font_, "Magic Tower / M0", 14,
+        drawLabel(target, font_, "Magic Tower / M1", 14,
                   {layout::kMapOriginX + layout::kMapWidth - 96.f, layout::kTitleY - 6.f},
                   layout::palette::kTextDim);
     }
@@ -115,6 +118,12 @@ void HudRenderer::draw(sf::RenderTarget& target, const Player& player, int floor
     drawLabel(target, font_, coords, 15,
               {layout::kPanelX + layout::kPanelWidth - 96.f, layout::kHintY},
               layout::palette::kTextDim);
+
+    if (!message.empty())
+    {
+        drawLabel(target, font_, message, 17, {layout::kMapOriginX, layout::kHintY + 26.f},
+                  layout::palette::kAccent);
+    }
 }
 
 }  // namespace mt

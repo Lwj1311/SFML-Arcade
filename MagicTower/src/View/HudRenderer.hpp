@@ -5,6 +5,7 @@
 #include <SFML/Graphics.hpp>
 
 #include <filesystem>
+#include <string_view>
 
 namespace mt {
 
@@ -15,7 +16,10 @@ class HudRenderer
 public:
     bool loadFont(const std::filesystem::path& fontPath);
 
-    void draw(sf::RenderTarget& target, const Player& player, int floor) const;
+    void draw(sf::RenderTarget&  target,
+              const Player&      player,
+              int                floor,
+              std::string_view   message) const;
 
 private:
     sf::Font font_{};

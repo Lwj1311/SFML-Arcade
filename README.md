@@ -7,7 +7,7 @@
 | `Snake/` | `NeonSnake` | 霓虹风格贪吃蛇 |
 | `ZombieShooter/` | `ZombieShooter` | 俯视角僵尸射击（WIN32 子系统，无控制台） |
 | `Han/` | `han_client` | 《悬泉渡》——汉代边塞题材的叙事原型，带独立的叙事引擎和 53 项单元测试 |
-| `MagicTower/` | `MagicTower` | 50 层魔塔复刻（Core 不依赖 SFML，当前 M0：网格与走位） |
+| `MagicTower/` | `MagicTower` | 50 层魔塔复刻（Core 不依赖 SFML，当前 M1：ASCII 关卡、战斗、钥匙门、上下楼） |
 
 四道程序共用同一套 SFML 目标与构建配置，但各自持有 `src/` 和资源目录，互不干扰。
 
@@ -98,10 +98,11 @@ build\debug\Han\han_client.exe --campaign       # 章节结束自动进入下一
 
 ## 测试
 
-`Han` 的叙事引擎有独立测试目标：
+`Han` 的叙事引擎有独立测试目标，`MagicTower` 的 Core 层同样有：
 
 ```powershell
 build\debug\Han\han_narrative_tests.exe
+build\debug\MagicTower\magictower_core_tests.exe
 # 或
 ctest --test-dir build/debug --output-on-failure
 ```

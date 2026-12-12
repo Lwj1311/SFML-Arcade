@@ -50,6 +50,45 @@ void TileRenderer::draw(sf::RenderTarget& target, const Level& level, const Play
         }
     }
 
+    // Entities: flat colour blocks with a dark edge. M2 replaces these with
+    // atlas sprites; the tile -> entity lookup stays identical.
+    for (int y = 0; y < kGridHeight; ++y)
+    {
+        for (int x = 0; x < kGridWidth; ++x)
+        {
+            const Entity* entity = level.entity(level.tileAt({x, y}).entity);
+            if (entity == nullptr)
+                continue;
+
+            sf::Color color{};
+            float     inset = 8.f;
+            switch (entity->kind)
+            {
+                case EntityKind::Monster:
+                    color = {0xC0, 0x39, 0x39};
+                    inset = 7.f;
+                    break;
+                case EntityKind::Item:
+                    color = layout::palette::kAccent;
+                    inset = 11.f;
+                    break;
+                case EntityKind::Npc:
+                    color = {0x9B, 0x6B, 0xD8};
+                    inset = 9.f;
+                    break;
+            }
+
+            const sf::Vector2f origin = layout::tilePosition(x, y);
+            sf::RectangleShape marker(
+                {layout::kTileSize - inset * 2.f, layout::kTileSize - inset * 2.f});
+            marker.setPosition({origin.x + inset, origin.y + inset});
+            marker.setFillColor(color);
+            marker.setOutlineThickness(1.f);
+            marker.setOutlineColor(layout::palette::kGridLine);
+            target.draw(marker);
+        }
+    }
+
     // Hero: inset square with a bright edge, the classic "you are here" marker.
     constexpr float    kInset     = 6.f;
     const sf::Vector2f heroOrigin = layout::tilePosition(player.position.x, player.position.y);

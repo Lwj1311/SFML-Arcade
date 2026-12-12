@@ -62,3 +62,17 @@ L23 hp=210  atk=28 def=20 gold=0  keys=0/0/0          STUCK: 无钥匙可达红�
 - 故意把某层钥匙删光，工具准确报出该层 `STUCK` 及原因。
 - 全 50 层跑完耗时在秒级（不含关卡文件 IO）。
 - 工具代码里没有任何 `#include <SFML/...>`。
+
+## 已实现（2026-12-12）
+
+`tools/BalanceCheck.cpp` → 目标 `magictower_balancecheck`，只链 `MagicTowerCore`。
+
+```
+build\debug\MagicTower\magictower_balancecheck.exe [assets 目录]
+```
+
+- 每层循环：可达性 BFS → 捡完所有可达道具 → 打"损失最小"的可胜怪 → 用现有钥匙开门 → 下楼，直到无可行动作。
+- 路径用 BFS 父节点还原后**逐格调用 `GameState::move()`**，所以沿途自动拾取、门与楼梯的行为和真实游戏完全一致，不存在"工具自己算一套"的偏差。
+- 三种结局：`Descended`（继续下一层）、`ClearedNoStairs`（本层清空且没有下楼楼梯，退出码 0）、`Stuck`（退出码 1，并列出挡路怪物与原因）。
+- 实测：3 层原型数据 → 第 3 层报 `STUCK`，指出铁皮守卫 `必败 损失 6600 HP > 现有 956`，耗时 41 ms。
+- 试调技巧：把 `assets` 复制到临时目录、改 `monsters.json`、把该目录作为参数传入，就能在不污染仓库数据的前提下试算。

@@ -107,6 +107,13 @@ build\debug\MagicTower\magictower_core_tests.exe
 ctest --test-dir build/debug --output-on-failure
 ```
 
+`MagicTower` 另有一个不依赖窗口的平衡检查工具，会按"贪婪推进"自动走楼并报告第一处卡关：
+
+```powershell
+build\debug\MagicTower\magictower_balancecheck.exe              # 退出码 1 表示卡住
+build\debug\MagicTower\magictower_balancecheck.exe <assets 目录> # 用另一套资源试调
+```
+
 ## 目录结构
 
 ```

@@ -7,7 +7,7 @@
 | `Snake/` | `NeonSnake` | 霓虹风格贪吃蛇 |
 | `ZombieShooter/` | `ZombieShooter` | 俯视角僵尸射击（WIN32 子系统，无控制台） |
 | `Han/` | `han_client` | 《悬泉渡》——汉代边塞题材的叙事原型，带独立的叙事引擎和 53 项单元测试 |
-| `MagicTower/` | `MagicTower` | 50 层魔塔复刻（Core 不依赖 SFML，当前 M1：ASCII 关卡、战斗、钥匙门、上下楼） |
+| `MagicTower/` | `MagicTower` | 50 层魔塔复刻（Core 不依赖 SFML，当前 M2：15 层内容、怪物技能、存档） |
 
 四道程序共用同一套 SFML 目标与构建配置，但各自持有 `src/` 和资源目录，互不干扰。
 
@@ -78,7 +78,10 @@ build\debug\MagicTower\MagicTower.exe --dump                  # 以 #/. 转储�
 build\debug\MagicTower\MagicTower.exe --headless --walk LRUD  # 纯逻辑跑位并打印落点
 build\debug\MagicTower\MagicTower.exe --screenshot shot.png    # 离屏渲染一张 PNG
 build\debug\MagicTower\MagicTower.exe --frames 3               # 渲染 3 帧后退出
+build\debug\MagicTower\MagicTower.exe --fresh                  # 忽略已有存档，从第 1 层开始
 ```
+
+`MagicTower` 会把手动/自动存档写在可执行文件旁边的 `saves/magictower-save.json`：启动时若存在就接着玩，换层自动存，`F5` 手动存、`F9` 读档、`Esc` 退出时再存一次。存档只记录属性、坐标和"已消费的 (层, 实体 id)"，不存地图，所以改关卡不会让旧档失效。
 
 注意：一旦创建了渲染上下文（窗口或离屏渲染），SFML 会让进程丢掉 stdio 句柄，所以只有 `--headless`（不带 `--screenshot`）和 `--dump` 能打印信息，其余靠退出码和产物判断。
 

@@ -2,6 +2,7 @@
 #include "Core/Content.hpp"
 #include "Core/GameState.hpp"
 #include "Core/LevelLoader.hpp"
+#include "Core/SaveGame.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -214,6 +215,71 @@ void testUnbeatableMonster()
     check(state.player().hp == 1000, "guard: no HP lost for a refused fight");
 }
 
+void testSaveRoundTrip()
+{
+    mt::GameState state;
+    std::string   error;
+    check(state.init(kAssets, error), "save: init");
+
+    // 走到 (1, 9) 捡黄钥匙，再往上一层，制造 "有 consumed + 不在出生点" 的存档。
+    for (int i = 0; i < 4; ++i)
+        state.move({-1, 0});
+    check(state.player().position == mt::Vec2i{1, 9}, "save: walked to the key");
+
+    const std::filesystem::path savePath =
+        std::filesystem::temp_directory_path() / "magictower-test-save.json";
+    std::error_code code;
+    std::filesystem::remove(savePath, code);
+
+    check(mt::saveGame(state, savePath, error), "save: write succeeds (" + error + ")");
+    check(mt::saveFileExists(savePath), "save: file exists");
+
+    mt::GameState reloaded;
+    check(reloaded.init(kAssets, error), "save: reload init");
+    check(mt::loadGame(reloaded, savePath, error), "save: read succeeds (" + error + ")");
+
+    check(reloaded.floor() == state.floor(), "save: floor restored");
+    check(reloaded.player().position == state.player().position, "save: position restored");
+    check(reloaded.player().hp == state.player().hp, "save: hp restored");
+    check(reloaded.player().keys.yellow == state.player().keys.yellow, "save: keys restored");
+    check(reloaded.consumedCount() == state.consumedCount(), "save: consumed count restored");
+    check(reloaded.level().entityAt({1, 9}) == nullptr, "save: consumed item stays gone");
+
+    // 版本不匹配必须明确报错，不能静默加载成初始状态。
+    const std::filesystem::path badVersion = savePath.parent_path() / "magictower-test-save-v9.json";
+    {
+        std::ofstream stream(badVersion, std::ios::binary | std::ios::trunc);
+        stream << R"({"version": 9, "player": {}, "position": {}})";
+    }
+    mt::GameState other;
+    check(other.init(kAssets, error), "save: bad-version init");
+    std::string versionError;
+    check(!mt::loadGame(other, badVersion, versionError), "save: version mismatch rejected");
+    check(!versionError.empty(), "save: version error message present");
+
+    // 损坏 JSON 同样只报错，不崩。
+    const std::filesystem::path broken = savePath.parent_path() / "magictower-test-save-broken.json";
+    {
+        std::ofstream stream(broken, std::ios::binary | std::ios::trunc);
+        stream << "{ not json";
+    }
+    std::string brokenError;
+    check(!mt::loadGame(other, broken, brokenError), "save: broken json rejected");
+
+    // 位置失效（改关卡后旧坐标是墙）要回落到出生点而不是崩。
+    mt::GameState drifted;
+    check(drifted.init(kAssets, error), "save: drift init");
+    mt::Snapshot snapshot = drifted.snapshot();
+    snapshot.player.position = {0, 0};  // 外墙
+    check(drifted.restore(snapshot, error), "save: restore tolerates a bad position");
+    check(drifted.player().position == drifted.level().spawn(), "save: bad position falls back to spawn");
+    check(!drifted.message().empty(), "save: fallback is reported to the player");
+
+    std::filesystem::remove(savePath, code);
+    std::filesystem::remove(badVersion, code);
+    std::filesystem::remove(broken, code);
+}
+
 }  // namespace
 
 int main()
@@ -224,6 +290,7 @@ int main()
     testGameState();
     testDoorAndStairs();
     testUnbeatableMonster();
+    testSaveRoundTrip();
 
     if (g_failures == 0)
     {

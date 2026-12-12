@@ -12,6 +12,7 @@ add_library(MagicTowerCore STATIC
     src/Core/Level.cpp
     src/Core/LevelLoader.cpp
     src/Core/Player.cpp
+    src/Core/SaveGame.cpp
 )
 
 target_include_directories(MagicTowerCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")

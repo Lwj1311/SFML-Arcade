@@ -1,4 +1,5 @@
 #include "Core/GameState.hpp"
+#include "Core/SaveGame.hpp"
 #include "View/HudRenderer.hpp"
 #include "View/Layout.hpp"
 #include "View/TileRenderer.hpp"
@@ -22,6 +23,8 @@ struct Options
     std::string                          walk;    // e.g. "RRDDLL", applied before the first frame
     int                                  frames = 0;  // >0: quit after N rendered frames
     bool                                 dump = false;  // print the floor grid, then exit
+    bool                                 fresh = false;  // ignore an existing save on startup
+    bool                                 resume = false;  // load the save even in headless/dump runs
 };
 
 std::filesystem::path executableDirectory(int argc, char** argv)
@@ -56,6 +59,10 @@ Options parseOptions(int argc, char** argv)
             options.frames = std::atoi(argv[++i]);
         else if (argument == "--dump")
             options.dump = true;
+        else if (argument == "--fresh")
+            options.fresh = true;
+        else if (argument == "--resume")
+            options.resume = true;
         else
             std::cout << "Ignoring unknown argument: " << argument << '\n';
     }
@@ -251,6 +258,26 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    // 存档放在可执行文件旁边的 saves/（build 目录本身被 gitignore 忽略）；
+    // 仓库里的 assets 只放只读内容，不写运行时文件。
+    const auto savePath = exeDir / "saves" / "magictower-save.json";
+
+    if (!options.fresh && (options.resume || (!options.headless && !options.dump)) &&
+        mt::saveFileExists(savePath))
+    {
+        std::string saveError;
+        if (mt::loadGame(state, savePath, saveError))
+            std::cout << "继续存档: 第 " << state.floor() << " 层\n";
+        else
+            std::cerr << "读档失败: " << saveError << '\n';
+    }
+
+    const auto autosave = [&]() {
+        std::string saveError;
+        if (!mt::saveGame(state, savePath, saveError))
+            std::cerr << "存档失败: " << saveError << '\n';
+    };
+
     mt::TileRenderer tiles;
     mt::HudRenderer  hud;
     const auto       fontPath = assets / "fonts" / "ZCOOLQingKeHuangYou-Regular.ttf";
@@ -293,6 +320,7 @@ int main(int argc, char** argv)
         {
             if (event->is<sf::Event::Closed>())
             {
+                autosave();
                 window.close();
             }
             else if (const auto* resized = event->getIf<sf::Event::Resized>())
@@ -325,7 +353,18 @@ int main(int argc, char** argv)
                     case Key::R:
                         state.resetToSpawn();
                         break;
+                    case Key::F5:
+                        autosave();
+                        break;
+                    case Key::F9:
+                    {
+                        std::string saveError;
+                        if (!mt::loadGame(state, savePath, saveError))
+                            std::cerr << "读档失败: " << saveError << '\n';
+                        break;
+                    }
                     case Key::Escape:
+                        autosave();
                         window.close();
                         break;
                     default:
@@ -333,7 +372,11 @@ int main(int argc, char** argv)
                         break;
                 }
                 if (handled && delta != mt::Vec2i{})
-                    state.move(delta);
+                {
+                    const mt::MoveReport report = state.move(delta);
+                    if (report.floorChanged)
+                        autosave();
+                }
             }
         }
 

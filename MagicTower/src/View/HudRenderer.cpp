@@ -111,7 +111,7 @@ void HudRenderer::draw(sf::RenderTarget& target,
               layout::palette::kTextPrimary);
 
     // Footer hint.
-    drawLabel(target, font_, "方向键 / WASD 移动    Esc 退出", 15,
+    drawLabel(target, font_, "方向键 / WASD 移动    F5 存档    F9 读档    Esc 退出", 15,
               {layout::kMapOriginX, layout::kHintY}, layout::palette::kTextDim);
     const std::string coords = "坐标 " + std::to_string(player.position.x) + ", " +
                                std::to_string(player.position.y);

@@ -21,6 +21,14 @@ struct MoveReport
     std::string message;            // short line for the HUD
 };
 
+// 存档要的全部内容：属性、位置、已消费集合。地图不进来，读档时重建。
+struct Snapshot
+{
+    int                                        floor{1};
+    Player                                     player{};
+    std::vector<std::pair<int, std::uint32_t>> consumed;
+};
+
 // Owns the current floor, the hero and the "already consumed" bookkeeping.
 // Every rule decision lives here or in Battle; the View never decides anything.
 class GameState
@@ -34,6 +42,12 @@ public:
     MoveReport move(Vec2i delta);
 
     void resetToSpawn();
+
+    [[nodiscard]] Snapshot snapshot() const;
+
+    // 重建一个存档：先按 (floor, id) 剔除实体，再恢复属性，
+    // 最后校验位置——关卡改过之后旧坐标可能站不住，站不住就回出生点。
+    bool restore(const Snapshot& snapshot, std::string& error);
 
     [[nodiscard]] const Player&  player() const { return player_; }
     [[nodiscard]] Player&        player() { return player_; }

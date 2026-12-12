@@ -63,4 +63,13 @@ description: 50 层魔塔的存档设计——JSON 字段、只保存"已消费 
 
 ## 当前状态
 
-尚未实现。存档路径与字段以本文为准，落地后回来更新这一节。
+**已实现（2026-12-12）**：`Core/SaveGame.{hpp,cpp}`，不依赖 SFML，测试与工具都能直接用。
+
+- 接口：`saveGame(state, path, error)`、`loadGame(state, path, error)`、`saveFileExists(path)`。
+- `GameState::snapshot()` 导出 `{floor, player, consumed}`；`GameState::restore()` 负责重建并做位置兜底。
+- 存档路径：**可执行文件旁边**的 `saves/magictower-save.json`。`build/` 已被 gitignore，`assets/` 保持只读，运行时不往里写东西。
+- 写入走 `xxx.json.tmp` → `rename`，失败会把临时文件删掉。
+- 主循环：启动时若存在存档自动读（`--fresh` 跳过），**换层自动存**，`F5` 手动存、`F9` 读档、`Esc`/关窗各存一次。
+- `--headless` 与 `--dump` 不读存档，否则开发期验证会被上一次的进度污染。
+
+已覆盖的测试（`magictower_core_tests`，20 项）：往返一致（楼层/坐标/属性/钥匙/consumed 数）、消费的实体读回来仍然不在图上、版本不匹配报错、损坏 JSON 报错、坐标变成墙时回落出生点并给出提示。

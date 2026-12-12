@@ -76,6 +76,40 @@ void GameState::resetToSpawn()
     message_.clear();
 }
 
+Snapshot GameState::snapshot() const
+{
+    Snapshot snapshot;
+    snapshot.floor    = floor_;
+    snapshot.player   = player_;
+    snapshot.consumed = consumed_;
+    return snapshot;
+}
+
+bool GameState::restore(const Snapshot& snapshot, std::string& error)
+{
+    // consumed_ 必须先就位，loadFloor 里 applyConsumed 会立刻用它剔除实体。
+    consumed_ = snapshot.consumed;
+    if (!loadFloor(snapshot.floor, error))
+        return false;
+
+    player_ = snapshot.player;
+
+    // 关卡数据可能已经变了：这一格现在是墙、或者又冒出一只怪，都不能站上去。
+    const Vec2i position = snapshot.player.position;
+    const bool  blocked  = !level_.inBounds(position) || !level_.isWalkable(position) ||
+                          level_.entityAt(position) != nullptr;
+    if (blocked)
+    {
+        player_.position = level_.spawn();
+        message_         = "存档位置已失效，回到本层出生点";
+        return true;
+    }
+
+    player_.position = position;
+    message_.clear();
+    return true;
+}
+
 MoveReport GameState::move(Vec2i delta)
 {
     MoveReport report = moveImpl(delta);

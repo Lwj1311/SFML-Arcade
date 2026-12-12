@@ -12,6 +12,10 @@
       "description": "Requires an MSVC developer environment (vcvars64 / Developer PowerShell / x64 Native Tools prompt).",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/debug",
+      "environment": {
+        "HTTP_PROXY": "http://127.0.0.1:51081",
+        "HTTPS_PROXY": "http://127.0.0.1:51081"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_MAKE_PROGRAM": "D:/Vcpkg/ninja-win/ninja.exe",
@@ -29,6 +33,10 @@
       "description": "Requires an MSVC developer environment (vcvars64 / Developer PowerShell / x64 Native Tools prompt).",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/release",
+      "environment": {
+        "HTTP_PROXY": "http://127.0.0.1:51081",
+        "HTTPS_PROXY": "http://127.0.0.1:51081"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_MAKE_PROGRAM": "D:/Vcpkg/ninja-win/ninja.exe",

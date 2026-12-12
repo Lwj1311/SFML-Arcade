@@ -10,8 +10,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}/build/debug/Snake",
       "environment": [],
-      "justMyCode": false,
-      "preLaunchTask": "build: ninja debug"
+      "justMyCode": false
     },
     {
       "name": "ZombieShooter (Debug, Ninja)",
@@ -22,8 +21,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}/build/debug/ZombieShooter",
       "environment": [],
-      "justMyCode": false,
-      "preLaunchTask": "build: ninja debug"
+      "justMyCode": false
     },
     {
       "name": "Han 悬泉渡 (Debug, Ninja)",
@@ -34,8 +32,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}/build/debug/Han",
       "environment": [],
-      "justMyCode": false,
-      "preLaunchTask": "build: ninja debug"
+      "justMyCode": false
     },
     {
       "name": "NeonSnake (Release, Ninja)",
@@ -46,8 +43,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}/build/release/Snake",
       "environment": [],
-      "justMyCode": true,
-      "preLaunchTask": "build: ninja release"
+      "justMyCode": true
     },
     {
       "name": "ZombieShooter (Release, Ninja)",
@@ -58,8 +54,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}/build/release/ZombieShooter",
       "environment": [],
-      "justMyCode": true,
-      "preLaunchTask": "build: ninja release"
+      "justMyCode": true
     },
     {
       "name": "Han 悬泉渡 (Release, Ninja)",
@@ -70,8 +65,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}/build/release/Han",
       "environment": [],
-      "justMyCode": true,
-      "preLaunchTask": "build: ninja release"
+      "justMyCode": true
     }
   ]
 }

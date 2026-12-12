@@ -42,15 +42,22 @@ loss    = taken > 0 ? rounds * taken : 0
 
 ## 怪物技能位
 
-同一套公式里做修正，用枚举位（`enum class MonsterSkill { None, FirstStrike, DoubleAttack, Drain, MagicAttack, Undead }`，可组合时用位掩码）：
+技能在**同一条公式**里做修正，不另写一套战斗流程。数据侧是 `monsters.json` 的可选字段 `"skills": ["undead", ...]` 加 `"drain": n`，缺省即白板怪。实现口径（已生效，`Battle.cpp`）：
 
-- `FirstStrike` 先攻：我方少打一回合，即 `rounds -= 1`（最小为 1 时视为同归于尽判定要单独处理）。
-- `DoubleAttack` 连击：`taken *= 2`。
-- `MagicAttack` 魔法攻击：无视防御，`taken = matk`。
-- `Drain` 吸血：怪物按造成伤害的一定比例回血，影响 `rounds`（回血使其更耐打）。
-- `Undead` 不死系：配合十字架做伤害倍率，倍率写在道具表而非硬编码。
+| 技能 | 修正 | 代码中的位置 |
+| --- | --- | --- |
+| `firstStrike` 先攻 | 怪物多吃一个回合，`loss = (rounds + 1) * taken` | 算完 rounds 之后加一次 |
+| `doubleAttack` 连击 | `taken *= 2` | 算 taken 时 |
+| `magicAttack` 魔法攻击 | 无视防御，`taken = matk` | 算 taken 时 |
+| `undead` 不死系 | 我方伤害减半（最少 1），`dealt = max(1, dealt / 2)` | 算 dealt 时 |
+| `drain` 吸血 | 每回合回 `drain` 点，`net = dealt - drain`，`rounds = ceil(mhp / net)` | 算 rounds 时 |
 
-新增技能时，改动只允许发生在 `Battle` 的输入参数与公式层，**不要在 View 层做特判**。
+两条必须守住的边界：
+
+- `undead` 的减半发生在**减去怪物防御之后**，且破防了就至少 1 点，否则会出现"攻击力够却永远打 0"。
+- `net <= 0`（吸血追平伤害）等同于 `CannotPierce`，不要让玩家进一场永远打不完的仗。
+
+技能都是纯数值修正，没有回合内状态机、没有随机数——这是"战前预估损失"能和实战完全一致的前提。要加"中毒/灼烧"这类带状态的技能，等于推翻这个前提，先改设计再动代码。
 
 ## 道具分类
 

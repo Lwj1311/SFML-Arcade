@@ -67,6 +67,46 @@ void testBattle()
     check(stats.hp == 1000, "battle: refused fight leaves HP untouched");
 }
 
+void testMonsterSkills()
+{
+    const mt::PlayerStatsView hero{1000, 10, 10};
+
+    // 先攻：10 回合的仗，怪物多打一下 -> 11 * 10。
+    mt::MonsterDef firstStrike = makeMonster(100, 20, 0);
+    firstStrike.skills.firstStrike = true;
+    const auto ambush = mt::previewBattle(hero, firstStrike);
+    check(ambush.rounds == 10, "skill: firstStrike keeps rounds");
+    check(ambush.loss == 110, "skill: firstStrike adds one monster turn");
+
+    // 连击：每回合伤害翻倍。
+    mt::MonsterDef doubleAttack = makeMonster(100, 20, 0);
+    doubleAttack.skills.doubleAttack = true;
+    check(mt::previewBattle(hero, doubleAttack).loss == 200, "skill: doubleAttack doubles the loss");
+
+    // 魔法攻击：def 2 也照 20 打，无视勇士防御。
+    mt::MonsterDef magic = makeMonster(100, 20, 2);
+    magic.skills.magicAttack = true;
+    const auto magicPreview = mt::previewBattle(hero, magic);
+    check(magicPreview.rounds == 13, "skill: magicAttack keeps rounds");
+    check(magicPreview.loss == 260, "skill: magicAttack ignores hero def");
+
+    // 不死：伤害减半 -> 10 变 5 -> 20 回合。
+    mt::MonsterDef undead = makeMonster(100, 5, 0);
+    undead.skills.undead = true;
+    check(mt::previewBattle(hero, undead).rounds == 20, "skill: undead halves hero damage");
+
+    // 吸血：净伤害 10 - 8 = 2 -> 50 回合。
+    mt::MonsterDef drainer = makeMonster(100, 0, 0);
+    drainer.skills.drain = 8;
+    check(mt::previewBattle(hero, drainer).rounds == 50, "skill: drain cuts net damage");
+
+    // 吸血量追平伤害：等于打不动。
+    mt::MonsterDef vampire = makeMonster(100, 0, 0);
+    vampire.skills.drain = 10;
+    check(mt::previewBattle(hero, vampire).verdict == mt::BattleVerdict::CannotPierce,
+          "skill: drain >= damage counts as cannot pierce");
+}
+
 void testContentAndLoader()
 {
     mt::Content content;
@@ -179,6 +219,7 @@ void testUnbeatableMonster()
 int main()
 {
     testBattle();
+    testMonsterSkills();
     testContentAndLoader();
     testGameState();
     testDoorAndStairs();

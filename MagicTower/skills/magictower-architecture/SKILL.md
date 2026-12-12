@@ -89,16 +89,17 @@ ASCII 载入、实体表、六分派、战斗预估与结算、钥匙与门、�
 
 ## 当前状态
 
-**M1 核心闭环已完成**（2026-12-12）：
+**M1 核心闭环已完成**（2026-12-12），**M2 进行中**：
 
 - `MagicTowerCore`：`Level` / `LevelLoader` / `Content` / `Player` / `Battle` / `GameState`，零 SFML 依赖。
 - `MagicTower`：`main.cpp` 事件驱动 + `View/TileRenderer`（含实体色块）+ `View/HudRenderer`（含消息行）。
-- 内容：`assets/levels/01..03.txt` 三层样例、`assets/data/monsters.json`（5 种怪）、`items.json`（8 种道具）。
-- 测试：`magictower_core_tests`，39 项断言，覆盖战斗三态、载入器报错、拾取、开门、下楼、无法破防。
+- 内容：`assets/levels/01..15.txt` 十五层、`assets/data/monsters.json`（17 种怪，含五个技能位）、`items.json`（9 种道具）。
+- 测试：`magictower_core_tests`，51 项断言，覆盖战斗三态、五个怪物技能、载入器报错、拾取、开门、下楼、无法破防。
+- 工具：`magictower_balancecheck`（只链 Core），01–15 层跑通，秒级出曲线。
 - `ctest --test-dir build/debug -R magictower` 通过。
 
 开发期开关（`main.cpp`）：`--dump`（地形/实体转储）、`--headless --walk LRUD`（纯逻辑跑位）、`--screenshot <path>`（离屏 PNG）、`--frames N`（冒烟）。
 
 注意：只要创建渲染上下文（窗口或离屏渲染），进程的 stdio 句柄就会丢，输出只剩 `--dump` 与纯 `--headless` 可用。
 
-M2 待做：50 层地图、怪物技能枚举、NPC 与商店、特殊道具、图集替换。
+M2 待做：16–50 层地图、NPC 与商店、特殊道具、存档、图集替换。

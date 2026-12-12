@@ -70,6 +70,31 @@ bool Content::load(const std::filesystem::path& dataDirectory, Content& out, std
         def.atk  = entry.at("atk").get<int>();
         def.def  = entry.at("def").get<int>();
         def.gold = entry.at("gold").get<int>();
+
+        // 技能全部可选：不写就是一只白板怪，老数据不用动。
+        if (entry.contains("skills"))
+        {
+            for (const auto& name : entry.at("skills"))
+            {
+                const std::string skill = name.get<std::string>();
+                if (skill == "firstStrike")
+                    def.skills.firstStrike = true;
+                else if (skill == "doubleAttack")
+                    def.skills.doubleAttack = true;
+                else if (skill == "magicAttack")
+                    def.skills.magicAttack = true;
+                else if (skill == "undead")
+                    def.skills.undead = true;
+                else
+                {
+                    error = "monsters.json 中 " + def.id + " 有未知技能: " + skill;
+                    return false;
+                }
+            }
+        }
+        if (entry.contains("drain"))
+            def.skills.drain = entry.at("drain").get<int>();
+
         out.monsters_.emplace(def.id, std::move(def));
     }
 

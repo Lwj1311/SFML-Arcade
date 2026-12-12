@@ -12,6 +12,12 @@
     { "id": "knight",    "name": "黑骑士",   "hp": 320, "atk": 38, "def": 12, "gold": 35 },
     { "id": "demon",     "name": "恶魔",     "hp": 400, "atk": 40, "def": 12, "gold": 45 },
     { "id": "minotaur",  "name": "牛头人",   "hp": 450, "atk": 42, "def": 14, "gold": 55 },
-    { "id": "boss_demon","name": "魔王",     "hp": 800, "atk": 55, "def": 20, "gold": 100 }
+    { "id": "boss_demon","name": "魔王",     "hp": 800, "atk": 55, "def": 20, "gold": 100 },
+
+    { "id": "ghost",        "name": "幽灵",     "hp": 700, "atk": 38, "def": 8,  "gold": 60, "skills": ["undead"] },
+    { "id": "assassin",     "name": "刺客",     "hp": 500, "atk": 61, "def": 10, "gold": 70, "skills": ["firstStrike"] },
+    { "id": "mage",         "name": "黑暗法师", "hp": 600, "atk": 32, "def": 12, "gold": 80, "skills": ["magicAttack"] },
+    { "id": "berserker",    "name": "狂战士",   "hp": 700, "atk": 45, "def": 12, "gold": 90, "skills": ["doubleAttack"] },
+    { "id": "vampire_lord", "name": "吸血伯爵", "hp": 900, "atk": 50, "def": 14, "gold": 110, "drain": 12 }
   ]
 }

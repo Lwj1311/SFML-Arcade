@@ -21,14 +21,26 @@ enum class ItemEffect : std::uint8_t
     KeyRed,
 };
 
+// 怪物技能位：全部是确定性的数值修正，没有随机与状态机，
+// 这样"战前预估损失"才能和实战完全一致（见 magictower-rules）。
+struct MonsterSkills
+{
+    bool firstStrike{false};    // 先攻：怪物多打一次
+    bool doubleAttack{false};   // 连击：每回合攻击两次
+    bool magicAttack{false};    // 魔法攻击：伤害无视勇士防御
+    bool undead{false};         // 不死：勇士伤害减半（最少 1）
+    int  drain{0};              // 吸血：怪物每回合回复的 HP
+};
+
 struct MonsterDef
 {
-    std::string id;
-    std::string name;
-    int         hp{};
-    int         atk{};
-    int         def{};
-    int         gold{};
+    std::string   id;
+    std::string   name;
+    int           hp{};
+    int           atk{};
+    int           def{};
+    int           gold{};
+    MonsterSkills skills{};
 };
 
 struct ItemDef

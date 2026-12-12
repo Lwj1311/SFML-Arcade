@@ -1,10 +1,17 @@
 {
   "version": 1,
   "monsters": [
-    { "id": "slime",    "name": "史莱姆",  "hp": 50,  "atk": 8,  "def": 2,  "gold": 5 },
-    { "id": "bat",      "name": "蝙蝠",    "hp": 80,  "atk": 14, "def": 3,  "gold": 8 },
-    { "id": "skeleton", "name": "骷髅人",  "hp": 150, "atk": 22, "def": 6,  "gold": 15 },
-    { "id": "zombie",   "name": "僵尸",    "hp": 200, "atk": 26, "def": 8,  "gold": 20 },
-    { "id": "guard",    "name": "铁皮守卫", "hp": 300, "atk": 35, "def": 12, "gold": 30 }
+    { "id": "slime",     "name": "史莱姆",   "hp": 50,  "atk": 8,  "def": 2,  "gold": 5 },
+    { "id": "bat",       "name": "蝙蝠",     "hp": 80,  "atk": 14, "def": 3,  "gold": 8 },
+    { "id": "skeleton",  "name": "骷髅人",   "hp": 150, "atk": 22, "def": 6,  "gold": 15 },
+    { "id": "zombie",    "name": "僵尸",     "hp": 200, "atk": 26, "def": 8,  "gold": 20 },
+    { "id": "guard",     "name": "铁皮守卫", "hp": 300, "atk": 35, "def": 22, "gold": 30 },
+    { "id": "werewolf",  "name": "狼人",     "hp": 120, "atk": 18, "def": 5,  "gold": 12 },
+    { "id": "orc",       "name": "半兽人",   "hp": 220, "atk": 26, "def": 9,  "gold": 22 },
+    { "id": "vampire",   "name": "吸血鬼",   "hp": 300, "atk": 30, "def": 10, "gold": 30 },
+    { "id": "knight",    "name": "黑骑士",   "hp": 320, "atk": 38, "def": 12, "gold": 35 },
+    { "id": "demon",     "name": "恶魔",     "hp": 400, "atk": 40, "def": 12, "gold": 45 },
+    { "id": "minotaur",  "name": "牛头人",   "hp": 450, "atk": 42, "def": 14, "gold": 55 },
+    { "id": "boss_demon","name": "魔王",     "hp": 800, "atk": 55, "def": 20, "gold": 100 }
   ]
 }

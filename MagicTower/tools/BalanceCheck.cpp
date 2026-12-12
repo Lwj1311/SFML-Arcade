@@ -36,10 +36,18 @@ Vec2i positionOf(std::size_t index)
     return {static_cast<int>(index % kGridWidth), static_cast<int>(index / kGridWidth)};
 }
 
-bool standable(const Level& level, Vec2i position)
+bool standable(const Level& level, Vec2i position, bool allowStairs = false)
 {
     if (!level.inBounds(position) || !level.isWalkable(position))
         return false;
+    if (!allowStairs)
+    {
+        // 楼梯本身可走，但一旦踩上去就会换层。搜索时默认把它当墙，
+        // 否则去捡道具的最短路径可能顺手穿过楼梯，把两层混在一次模拟里。
+        const Terrain terrain = level.tileAt(position).terrain;
+        if (terrain == Terrain::StairsDown || terrain == Terrain::StairsUp)
+            return false;
+    }
     const Entity* entity = level.entityAt(position);
     return !(entity != nullptr && entity->kind == EntityKind::Monster);
 }
@@ -51,7 +59,7 @@ struct Bfs
     std::array<bool, kCells>   hasParent{};
 };
 
-Bfs explore(const Level& level, Vec2i start)
+Bfs explore(const Level& level, Vec2i start, bool allowStairs = false)
 {
     Bfs bfs;
     if (!standable(level, start))
@@ -69,7 +77,7 @@ Bfs explore(const Level& level, Vec2i start)
         for (const Vec2i step : kSteps)
         {
             const Vec2i next{current.x + step.x, current.y + step.y};
-            if (!standable(level, next))
+            if (!standable(level, next, allowStairs))
                 continue;
             const std::size_t index = indexOf(next);
             if (bfs.reached[index])
@@ -119,10 +127,11 @@ struct Candidate
     int   gold{0};
 };
 
-void reportState(const GameState& state)
+// floor 单独传入：模拟结束后 state.floor() 可能已经变成下一层，直接读会错位。
+void reportState(const GameState& state, int floor)
 {
     const Player& player = state.player();
-    std::cout << "L" << (state.floor() < 10 ? "0" : "") << state.floor() << " hp=" << player.hp
+    std::cout << "L" << (floor < 10 ? "0" : "") << floor << " hp=" << player.hp
               << " atk=" << player.atk << " def=" << player.def << " gold=" << player.gold
               << " keys=" << player.keys.yellow << "/" << player.keys.blue << "/"
               << player.keys.red;
@@ -243,16 +252,18 @@ FloorResult simulateFloor(GameState& state, std::string& stuckReason)
             continue;
 
         // 4) Descend when there is nothing left to do.
+        // 这里的 BFS 允许踩楼梯，是整段模拟里唯一会把楼梯当通路的地方。
+        const Bfs stairsBfs = explore(level, state.player().position, true);
         for (std::size_t index = 0; index < kCells; ++index)
         {
-            if (!bfs.reached[index])
+            if (!stairsBfs.reached[index])
                 continue;
             const Vec2i position = positionOf(index);
             if (level.tileAt(position).terrain != Terrain::StairsDown)
                 continue;
 
             const int beforeFloor = state.floor();
-            walkTo(state, bfs, position);  // stepping onto the stairs switches floors
+            walkTo(state, stairsBfs, position);  // stepping onto the stairs switches floors
             if (state.floor() != beforeFloor)
                 return FloorResult::Descended;
         }
@@ -356,18 +367,19 @@ int main(int argc, char** argv)
 
     for (int floorguard = 0; floorguard < 50; ++floorguard)
     {
+        const int   floorNo    = state.floor();
         std::string stuckReason;
         const FloorResult result = simulateFloor(state, stuckReason);
 
         if (result == FloorResult::Stuck)
         {
-            reportState(state);
+            reportState(state, floorNo);
             std::cout << "  STUCK: " << stuckReason << '\n';
             printStuckDetail(state);
             return 1;
         }
 
-        reportState(state);
+        reportState(state, floorNo);
         std::cout << "  OK\n";
 
         if (result == FloorResult::ClearedNoStairs)

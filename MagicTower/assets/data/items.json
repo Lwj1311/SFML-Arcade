@@ -3,8 +3,9 @@
   "items": [
     { "id": "potion_red",  "name": "红血瓶",   "effect": "hp",         "value": 100 },
     { "id": "potion_blue", "name": "蓝血瓶",   "effect": "hp",         "value": 200 },
-    { "id": "gem_atk",     "name": "攻击宝石", "effect": "atk",        "value": 3 },
-    { "id": "gem_def",     "name": "防御宝石", "effect": "def",        "value": 3 },
+    { "id": "potion_big",  "name": "大血瓶",   "effect": "hp",         "value": 500 },
+    { "id": "gem_atk",     "name": "攻击宝石", "effect": "atk",        "value": 5 },
+    { "id": "gem_def",     "name": "防御宝石", "effect": "def",        "value": 5 },
     { "id": "key_yellow",  "name": "黄钥匙",   "effect": "key_yellow", "value": 1 },
     { "id": "key_blue",    "name": "蓝钥匙",   "effect": "key_blue",   "value": 1 },
     { "id": "key_red",     "name": "红钥匙",   "effect": "key_red",    "value": 1 },

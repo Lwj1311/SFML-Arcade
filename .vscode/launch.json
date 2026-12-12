@@ -1,0 +1,77 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "NeonSnake (Debug, Ninja)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/Snake/NeonSnake.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/debug/Snake",
+      "environment": [],
+      "justMyCode": false,
+      "preLaunchTask": "build: ninja debug"
+    },
+    {
+      "name": "ZombieShooter (Debug, Ninja)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/ZombieShooter/ZombieShooter.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/debug/ZombieShooter",
+      "environment": [],
+      "justMyCode": false,
+      "preLaunchTask": "build: ninja debug"
+    },
+    {
+      "name": "Han 悬泉渡 (Debug, Ninja)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/Han/han_client.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/debug/Han",
+      "environment": [],
+      "justMyCode": false,
+      "preLaunchTask": "build: ninja debug"
+    },
+    {
+      "name": "NeonSnake (Release, Ninja)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/release/Snake/NeonSnake.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/release/Snake",
+      "environment": [],
+      "justMyCode": true,
+      "preLaunchTask": "build: ninja release"
+    },
+    {
+      "name": "ZombieShooter (Release, Ninja)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/release/ZombieShooter/ZombieShooter.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/release/ZombieShooter",
+      "environment": [],
+      "justMyCode": true,
+      "preLaunchTask": "build: ninja release"
+    },
+    {
+      "name": "Han 悬泉渡 (Release, Ninja)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/release/Han/han_client.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/release/Han",
+      "environment": [],
+      "justMyCode": true,
+      "preLaunchTask": "build: ninja release"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Build output
+/build/
+CMakeUserPresets.json
+
+# IDE / tooling
+/.vs/
+/.idea/
+*.user
+*.VC.db
+*.VC.opendb
+
+# Runtime artefacts
+/saves/
+**/saves/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# vcpkg manifest leftovers (this repo uses the classic install tree)
+/vcpkg_installed/

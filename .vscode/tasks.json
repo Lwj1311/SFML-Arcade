@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build: ninja debug",
+      "type": "process",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "\"${workspaceFolder}\\scripts\\build.bat\"",
+        "debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$msCompile"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "build: ninja release",
+      "type": "process",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "\"${workspaceFolder}\\scripts\\build.bat\"",
+        "release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$msCompile"
+      ],
+      "group": "build"
+    }
+  ]
+}
